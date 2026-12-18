@@ -1,0 +1,761 @@
+Propuesta de arquitectura de gobierno, control y trazabilidad para la generación de reportes mediante modelos de lenguaje (LLM)
+
+Tipo de documento: Propuesta técnica
+Enfoque: Gobierno de IA, control operativo, gestión de prompts y trazabilidad
+Alcance: Generación automatizada de reportes mediante modelos de lenguaje
+Plataforma de ejecución: Debian Linux
+Versión del documento: 1.0
+Estado: Propuesta para evaluación
+
+---
+
+1. Resumen ejecutivo
+
+La incorporación de modelos de lenguaje (LLM) en procesos de generación de reportes representa una oportunidad para automatizar actividades operativas, reducir tiempos de procesamiento y facilitar la transformación de información.
+
+Sin embargo, a diferencia de los sistemas tradicionales basados en código estructurado, los modelos de lenguaje generan resultados mediante procesos probabilísticos. Esto introduce factores de variabilidad que pueden afectar la consistencia, reproducibilidad y confiabilidad de los resultados.
+
+Cuando un proceso depende principalmente de instrucciones proporcionadas mediante prompts, sin contar con mecanismos complementarios de control, documentación y validación, resulta difícil garantizar que diferentes ejecuciones mantengan los mismos criterios de procesamiento.
+
+Esta situación adquiere especial relevancia cuando los resultados corresponden a reportes financieros, operativos o regulatorios, donde la consistencia de los datos, la aplicación correcta de las reglas de negocio y la posibilidad de reconstruir una ejecución son aspectos fundamentales.
+
+Por lo anterior, se propone implementar una arquitectura complementaria de gobierno y control que permita administrar de manera estructurada las instrucciones, especificaciones, decisiones técnicas, validaciones y registros de ejecución asociados a los procesos de generación mediante LLM.
+
+La propuesta no requiere sustituir la infraestructura de ejecución existente ni modificar necesariamente la plataforma Debian. Su objetivo es establecer una capa de control documental y operativo que fortalezca la solución actual y permita evolucionar gradualmente hacia un esquema de mayor automatización y trazabilidad.
+
+2. Problemática identificada
+
+La utilización de prompts como mecanismo principal para definir el comportamiento de un modelo de lenguaje presenta diversos riesgos operativos y técnicos.
+
+2.1 Variabilidad en las respuestas
+
+Los modelos de lenguaje utilizan mecanismos probabilísticos para generar sus respuestas. Incluso cuando se utilizan instrucciones similares, pueden producir resultados diferentes dependiendo de factores como:
+
+- Parámetros de generación.
+- Modelo y versión utilizados.
+- Configuración del proveedor.
+- Contexto proporcionado.
+- Orden y contenido de los insumos.
+- Cambios en el comportamiento del modelo.
+- Actualizaciones de infraestructura del proveedor.
+
+Por consiguiente, conservar únicamente el prompt no garantiza que una ejecución futura produzca exactamente el mismo resultado.
+
+2.2 Dependencia del contexto proporcionado
+
+Los modelos pueden interpretar instrucciones de manera diferente cuando existen ambigüedades, información incompleta o reglas de negocio que no se encuentran suficientemente especificadas.
+
+Esto puede ocasionar:
+
+- Interpretaciones diferentes de una misma regla.
+- Aplicación inconsistente de criterios.
+- Suposiciones ante información faltante.
+- Modificaciones no solicitadas en la estructura de los reportes.
+- Diferencias en los criterios de clasificación.
+- Omisión de validaciones previamente consideradas.
+
+2.3 Ausencia de trazabilidad estructurada
+
+Cuando las instrucciones se proporcionan directamente al modelo, puede resultar complicado reconstruir las condiciones bajo las cuales se generó un reporte.
+
+Entre los elementos que podrían no quedar documentados se encuentran:
+
+- Versión exacta del prompt.
+- Identificación del modelo.
+- Versión o configuración del modelo.
+- Parámetros de generación.
+- Archivos de entrada.
+- Instrucciones complementarias.
+- Resultado de las validaciones.
+- Identificación de la ejecución.
+- Responsable de su aprobación.
+
+2.4 Dependencia de decisiones implícitas
+
+En una solución basada principalmente en prompts, algunas decisiones técnicas y operativas pueden quedar implícitas en las instrucciones o en el comportamiento del modelo.
+
+Esto dificulta distinguir entre:
+
+1. Una regla de negocio aprobada.
+2. Una interpretación realizada por el modelo.
+3. Una decisión técnica previamente establecida.
+4. Una suposición generada durante una ejecución.
+
+La ausencia de esta separación puede provocar que una interpretación circunstancial termine convirtiéndose, de manera no controlada, en el criterio utilizado para futuras ejecuciones.
+
+3. Objetivo general
+
+Establecer una arquitectura de gobierno, documentación y trazabilidad que permita controlar los criterios utilizados por los modelos de lenguaje durante la generación de reportes, promoviendo la consistencia entre ejecuciones, la conservación de decisiones aprobadas y la identificación de posibles desviaciones.
+
+3.1 Objetivos específicos
+
+- Centralizar las instrucciones utilizadas por los modelos.
+- Establecer control de versiones para prompts.
+- Documentar las reglas de negocio aplicables.
+- Registrar las decisiones técnicas y arquitectónicas.
+- Definir criterios de aceptación para los reportes generados.
+- Establecer validaciones previas y posteriores a cada ejecución.
+- Identificar los insumos y parámetros asociados a cada generación.
+- Conservar evidencia de las ejecuciones.
+- Facilitar la investigación de diferencias entre resultados.
+- Reducir la dependencia de interpretaciones no documentadas del modelo.
+
+4. Arquitectura propuesta
+
+Se propone implementar un repositorio estructurado que concentre los elementos necesarios para administrar el proceso de generación.
+
+4.1 Estructura general
+
+control_reportes/
+│
+├── AGENTS.md
+├── README.md
+│
+├── prompts/
+│   ├── system_prompt.md
+│   ├── reporte_01.md
+│   └── reporte_02.md
+│
+├── specifications/
+│   ├── reglas_negocio.md
+│   ├── definicion_reportes.md
+│   └── output_schema.json
+│
+├── decisions/
+│   ├── ADR-001-modelo.md
+│   ├── ADR-002-generacion.md
+│   └── ADR-003-validaciones.md
+│
+├── validations/
+│   ├── checklist_pre_ejecucion.md
+│   └── checklist_post_ejecucion.md
+│
+└── execution_logs/
+    └── registro_ejecuciones.csv
+
+La estructura se divide en seis componentes funcionales:
+
+1. Gobierno de instrucciones.
+2. Administración de prompts.
+3. Especificaciones funcionales.
+4. Registro de decisiones.
+5. Validaciones.
+6. Trazabilidad de ejecuciones.
+
+Cada componente tiene una responsabilidad específica y debe mantenerse separado para evitar que las reglas de negocio, las instrucciones del modelo y los registros operativos se mezclen.
+
+5. Descripción de los componentes
+
+5.1 AGENTS.md — Gobierno general del agente
+
+Este archivo constituye el documento rector del comportamiento esperado del agente.
+
+Su finalidad es establecer instrucciones generales que deben respetarse independientemente del reporte que se esté generando.
+
+Deberá contener:
+
+A. Principios generales
+
+- Respetar las especificaciones aprobadas.
+- No modificar reglas de negocio por iniciativa propia.
+- No introducir criterios que no estén documentados.
+- No sustituir fuentes de información autorizadas.
+- No realizar transformaciones no contempladas en las especificaciones.
+
+B. Administración de decisiones
+
+- Consultar las decisiones previamente documentadas.
+- Mantener los criterios establecidos para ejecuciones anteriores.
+- Justificar cualquier desviación.
+- Identificar conflictos entre instrucciones.
+- Solicitar autorización cuando una modificación afecte criterios aprobados.
+
+C. Manejo de información
+
+- No inventar registros ni valores faltantes.
+- No completar información mediante suposiciones.
+- Identificar datos inconsistentes.
+- Diferenciar entre información disponible e información inferida.
+- Detener el procesamiento cuando no sea posible garantizar los criterios mínimos de calidad.
+
+D. Generación de resultados
+
+- Respetar la estructura de salida.
+- Mantener los nombres y tipos de campos establecidos.
+- Aplicar las reglas de negocio documentadas.
+- Informar las incidencias detectadas.
+- No declarar una ejecución exitosa sin cumplir las validaciones correspondientes.
+
+Importancia: este archivo permite mantener un conjunto de principios comunes y evita que cada prompt tenga que definir desde cero los criterios generales de comportamiento.
+
+Debe considerarse una fuente de instrucciones, no un mecanismo de cumplimiento técnico por sí mismo. Su aplicación deberá comprobarse mediante validaciones adicionales.
+
+5.2 README.md — Documentación general del repositorio
+
+Será el punto de entrada para cualquier persona que participe en la administración del proceso.
+
+Deberá documentar:
+
+- Objetivo del repositorio.
+- Descripción de su estructura.
+- Responsabilidad de cada carpeta.
+- Procedimiento para consultar los prompts.
+- Procedimiento para proponer modificaciones.
+- Convenciones de versionado.
+- Proceso de aprobación.
+- Procedimiento de consulta de ejecuciones anteriores.
+
+Su propósito es facilitar la comprensión de la arquitectura y evitar que el conocimiento del proceso dependa exclusivamente de las personas que participaron en su implementación.
+
+5.3 Carpeta prompts/ — Administración de instrucciones
+
+Esta carpeta contendrá los prompts utilizados para generar los reportes.
+
+Se propone separar las instrucciones en dos niveles.
+
+system_prompt.md
+
+Contendrá las instrucciones generales que definen el comportamiento del modelo durante el proceso.
+
+Entre otros aspectos:
+
+- Rol que desempeña.
+- Alcance de sus responsabilidades.
+- Restricciones generales.
+- Criterios de interpretación.
+- Tratamiento de información incompleta.
+- Manejo de inconsistencias.
+- Formato general de respuesta.
+
+reporte_XX.md
+
+Contendrá las instrucciones específicas para cada reporte.
+
+Deberá establecer:
+
+- Objetivo del reporte.
+- Fuentes de información.
+- Insumos requeridos.
+- Transformaciones esperadas.
+- Reglas particulares.
+- Estructura de salida.
+- Validaciones específicas.
+- Tratamiento de excepciones.
+
+Control de versiones
+
+Cada prompt deberá contar con una identificación de versión.
+
+Se recomienda utilizar versionado semántico:
+
+- MAJOR: modificación que cambia sustancialmente el comportamiento o los resultados esperados.
+- MINOR: incorporación de instrucciones o funcionalidades compatibles.
+- PATCH: correcciones menores que no modifican los criterios de negocio.
+
+Ejemplo:
+
+reporte_01.md
+
+Versión: 1.2.0
+Estado: Aprobado
+Fecha de aprobación: 2026-12-18
+Responsable: Área propietaria
+
+Una modificación deberá quedar registrada y aprobada antes de utilizarse en producción.
+
+5.4 Carpeta specifications/ — Especificaciones funcionales
+
+Esta carpeta contendrá las definiciones que determinan qué debe producir el proceso, independientemente de cómo el modelo interprete las instrucciones.
+
+reglas_negocio.md
+
+Documentará los criterios funcionales aplicables a los datos.
+
+Cada regla deberá contar, preferentemente, con:
+
+- Identificador.
+- Descripción.
+- Condición de aplicación.
+- Resultado esperado.
+- Tratamiento de excepciones.
+- Fuente de referencia.
+- Responsable de aprobación.
+
+Ejemplo:
+
+REGLA: RN-001
+
+Nombre:
+Validación de registros obligatorios.
+
+Descripción:
+Todos los registros deberán contener los campos
+identificados como obligatorios.
+
+Condición:
+El campo no debe presentar valores nulos o vacíos.
+
+Resultado esperado:
+Los registros que incumplan la condición deberán
+identificarse como inconsistencias.
+
+Tratamiento:
+No completar valores mediante inferencias.
+
+definicion_reportes.md
+
+Documentará la estructura funcional de cada reporte.
+
+Deberá incluir:
+
+- Nombre del reporte.
+- Periodicidad.
+- Fuentes autorizadas.
+- Campos requeridos.
+- Descripción de cada campo.
+- Reglas de transformación.
+- Criterios de agrupación.
+- Fórmulas.
+- Totales esperados.
+- Formato de entrega.
+
+Este documento será la referencia funcional para determinar si el resultado generado cumple con los requerimientos establecidos.
+
+output_schema.json
+
+Permitirá definir formalmente la estructura esperada de los resultados.
+
+Puede utilizarse JSON Schema para establecer:
+
+- Campos obligatorios.
+- Tipos de datos.
+- Formatos.
+- Valores permitidos.
+- Restricciones.
+- Estructuras anidadas.
+
+Esto permitirá comprobar automáticamente la estructura de los resultados cuando el formato generado lo permita.
+
+El esquema deberá complementarse con validaciones de negocio, ya que una estructura válida no necesariamente representa información correcta.
+
+5.5 Carpeta decisions/ — Registro de decisiones arquitectónicas
+
+Se propone utilizar el mecanismo Architecture Decision Records (ADR).
+
+Su finalidad es conservar evidencia de las decisiones relevantes tomadas durante el diseño y evolución de la solución.
+
+Cada decisión deberá documentar:
+
+1. Contexto.
+2. Problema identificado.
+3. Alternativas evaluadas.
+4. Decisión adoptada.
+5. Justificación.
+6. Consecuencias.
+7. Estado de aprobación.
+
+ADR-001-modelo.md
+
+Documentará la selección del modelo de lenguaje.
+
+Deberá especificar:
+
+- Proveedor.
+- Nombre del modelo.
+- Versión identificable.
+- Capacidades requeridas.
+- Limitaciones conocidas.
+- Parámetros de generación.
+- Motivo de selección.
+- Alternativas consideradas.
+
+ADR-002-generacion.md
+
+Documentará el mecanismo de generación.
+
+Deberá establecer:
+
+- Forma de invocación.
+- Administración de prompts.
+- Incorporación de archivos.
+- Preparación de insumos.
+- Secuencia de procesamiento.
+- Tratamiento de errores.
+- Gestión de resultados.
+
+ADR-003-validaciones.md
+
+Documentará el esquema de validación.
+
+Deberá establecer:
+
+- Validaciones estructurales.
+- Validaciones de integridad.
+- Validaciones de negocio.
+- Validaciones de consistencia.
+- Criterios de aceptación.
+- Tratamiento de resultados rechazados.
+
+Principio fundamental: una decisión aprobada no debe modificarse silenciosamente. Cualquier cambio deberá generar una nueva versión de la decisión o un nuevo ADR que sustituya formalmente al anterior.
+
+5.6 Carpeta validations/ — Control de calidad
+
+Se propone establecer dos momentos de validación.
+
+checklist_pre_ejecucion.md
+
+Permitirá verificar las condiciones necesarias antes de iniciar una generación.
+
+Considerará:
+
+- Prompt aprobado y vigente.
+- Modelo autorizado.
+- Parámetros correctos.
+- Insumos completos.
+- Integridad de los archivos.
+- Especificaciones disponibles.
+- Reglas de negocio vigentes.
+- Ausencia de cambios no autorizados.
+
+checklist_post_ejecucion.md
+
+Permitirá verificar la calidad del resultado generado.
+
+Considerará:
+
+- Existencia del archivo de salida.
+- Cumplimiento del esquema.
+- Integridad de registros.
+- Campos obligatorios.
+- Consistencia de totales.
+- Aplicación de reglas de negocio.
+- Ausencia de información inventada.
+- Comparación con resultados esperados.
+- Registro de incidencias.
+- Aprobación para liberación.
+
+Se recomienda que las validaciones críticas sean ejecutadas mediante mecanismos independientes del LLM.
+
+Cuando no exista capacidad de automatizarlas, deberán realizarse mediante procedimientos documentados y evidencia verificable.
+
+5.7 Carpeta execution_logs/ — Trazabilidad
+
+Esta carpeta concentrará los registros históricos de las ejecuciones.
+
+El archivo "registro_ejecuciones.csv" funcionará como índice general.
+
+Se recomienda incluir las siguientes columnas:
+
+Campo| Descripción
+execution_id| Identificador único
+report_id| Identificador del reporte
+execution_date| Fecha de ejecución
+prompt_version| Versión del prompt
+model_name| Modelo utilizado
+model_version| Versión identificable
+temperature| Parámetro de generación
+input_hash| Identificador de los insumos
+output_hash| Identificador del resultado
+validation_status| Estado de validación
+execution_status| Resultado de la ejecución
+approved_by| Responsable de aprobación
+
+Adicionalmente, se recomienda generar un manifiesto individual por ejecución, por ejemplo:
+
+execution_logs/
+│
+├── registro_ejecuciones.csv
+│
+└── REP001-20261218-001/
+    ├── execution_manifest.json
+    ├── validation_results.json
+    └── evidence/
+
+El manifiesto deberá identificar las versiones exactas de los componentes utilizados.
+
+Cuando sea posible, deberá incorporar huellas criptográficas SHA-256 de los prompts, insumos y resultados.
+
+Esto permitirá detectar modificaciones posteriores y comprobar la identidad de los archivos.
+
+Los registros deberán almacenarse en una ubicación con controles de acceso y conservación adecuados. El CSV, por sí solo, no proporciona garantías de inmutabilidad ni de integridad histórica.
+
+6. Flujo operativo propuesto
+
+Se propone establecer un ciclo de ejecución compuesto por las siguientes etapas:
+
+Etapa 1. Preparación
+
+Se identifican los insumos y se verifica que correspondan al periodo y reporte solicitado.
+
+Se comprueba la disponibilidad de las especificaciones y las versiones aprobadas.
+
+Etapa 2. Verificación de configuración
+
+Se identifican:
+
+- Modelo.
+- Versión.
+- Parámetros.
+- Prompt general.
+- Prompt específico.
+- Reglas de negocio.
+- Esquema de salida.
+
+Se registran las versiones y huellas de los componentes utilizados.
+
+Etapa 3. Generación
+
+Se ejecuta el proceso utilizando las instrucciones y los insumos autorizados.
+
+El modelo deberá limitarse a las actividades definidas en las especificaciones.
+
+Cuando encuentre inconsistencias o información insuficiente, deberá identificarlas en lugar de completar información mediante suposiciones.
+
+Etapa 4. Validación
+
+Se verifica que el resultado cumpla con los criterios establecidos.
+
+Se comprueban estructura, integridad, consistencia y reglas de negocio.
+
+Las validaciones críticas deberán realizarse de manera independiente.
+
+Etapa 5. Liberación
+
+El reporte podrá considerarse liberable únicamente cuando cumpla los criterios de aceptación y cuente con las autorizaciones correspondientes.
+
+Etapa 6. Registro y conservación
+
+Se almacena el manifiesto de ejecución, las evidencias disponibles y el resultado de las validaciones.
+
+La ejecución queda identificada para futuras consultas.
+
+7. Reproducibilidad y control de variabilidad
+
+Uno de los principales objetivos de esta propuesta es mejorar la consistencia de los resultados.
+
+Sin embargo, es importante distinguir entre reproducibilidad documental y reproducibilidad computacional.
+
+La reproducibilidad documental consiste en conservar todos los elementos que permiten identificar las condiciones bajo las cuales se generó un resultado.
+
+La reproducibilidad computacional implica poder ejecutar nuevamente el mismo proceso bajo condiciones equivalentes y obtener resultados idénticos.
+
+La segunda condición no puede garantizarse únicamente mediante prompts o documentación, debido a la naturaleza de los modelos de lenguaje y a factores relacionados con la infraestructura de inferencia.
+
+Por ello, se proponen las siguientes medidas:
+
+- Mantener versiones aprobadas de los prompts.
+- Utilizar parámetros de generación controlados.
+- Evitar actualizaciones no documentadas del modelo.
+- Conservar las huellas de los insumos.
+- Mantener las especificaciones funcionales.
+- Registrar las decisiones adoptadas.
+- Establecer pruebas de regresión.
+- Validar los resultados mediante reglas independientes.
+
+Cuando se requiera una garantía estricta de consistencia numérica, los cálculos deberán ejecutarse mediante mecanismos deterministas y no depender exclusivamente de la interpretación del modelo.
+
+8. Gestión de cambios
+
+Se propone establecer un procedimiento formal para modificar cualquier componente que pueda afectar el resultado de los reportes.
+
+Se consideran cambios sujetos a control:
+
+- Modificación de prompts.
+- Sustitución de modelos.
+- Actualización de versiones.
+- Cambios en parámetros.
+- Modificación de reglas de negocio.
+- Cambios en estructuras de salida.
+- Incorporación de nuevas fuentes.
+- Modificación de validaciones.
+
+Cada modificación deberá documentar:
+
+1. Motivo del cambio.
+2. Componente afectado.
+3. Versión anterior.
+4. Versión propuesta.
+5. Impacto esperado.
+6. Pruebas realizadas.
+7. Responsable de aprobación.
+8. Fecha de entrada en vigor.
+
+Se recomienda utilizar un repositorio Git para conservar el historial de cambios, permitir revisiones y recuperar versiones anteriores.
+
+Los cambios deberán pasar por un entorno de pruebas antes de incorporarse a producción.
+
+9. Seguridad y administración de información
+
+Debido a la posible naturaleza financiera, operativa o regulatoria de los datos procesados, la implementación deberá considerar controles de seguridad.
+
+Se recomienda:
+
+- No almacenar información confidencial directamente en los prompts.
+- Evitar incorporar datos sensibles innecesarios en los registros.
+- Restringir el acceso a insumos y resultados.
+- Definir periodos de conservación.
+- Proteger los archivos de configuración.
+- Evitar almacenar credenciales o tokens en el repositorio.
+- Establecer controles sobre las modificaciones.
+- Conservar evidencia de las aprobaciones.
+- Validar las condiciones de tratamiento de información del proveedor del modelo.
+
+Asimismo, los archivos generados deberán considerarse información no confiable hasta completar las validaciones correspondientes.
+
+10. Beneficios esperados
+
+La implementación de esta arquitectura permitiría obtener los siguientes beneficios:
+
+Dimensión| Beneficio
+Consistencia| Mantener criterios documentados entre ejecuciones
+Trazabilidad| Identificar las condiciones de cada generación
+Gobierno| Controlar las modificaciones de prompts y reglas
+Calidad| Establecer validaciones independientes
+Auditoría| Conservar evidencia de las ejecuciones
+Mantenimiento| Facilitar la comprensión y evolución del proceso
+Continuidad| Reducir la dependencia del conocimiento individual
+Control de riesgos| Identificar desviaciones e inconsistencias
+
+11. Estrategia de implementación
+
+Se propone una implementación gradual para evitar afectar el proceso productivo existente.
+
+Fase 1. Documentación y gobierno
+
+Actividades:
+
+- Crear el repositorio.
+- Documentar los prompts actuales.
+- Elaborar AGENTS.md.
+- Documentar las reglas de negocio.
+- Identificar las decisiones técnicas existentes.
+- Establecer convenciones de versionado.
+
+Resultado esperado:
+
+Contar con una referencia documental centralizada y aprobada.
+
+Fase 2. Trazabilidad
+
+Actividades:
+
+- Definir identificadores de ejecución.
+- Implementar el registro histórico.
+- Establecer el manifiesto individual.
+- Identificar insumos mediante SHA-256.
+- Registrar versiones y parámetros.
+- Definir mecanismos de conservación.
+
+Resultado esperado:
+
+Poder reconstruir documentalmente las condiciones de una ejecución.
+
+Fase 3. Validaciones
+
+Actividades:
+
+- Definir criterios de aceptación.
+- Elaborar listas de verificación.
+- Formalizar esquemas de salida.
+- Identificar reglas susceptibles de automatización.
+- Establecer pruebas de regresión.
+
+Resultado esperado:
+
+Contar con controles que permitan detectar resultados inconsistentes antes de su liberación.
+
+Fase 4. Automatización y mejora continua
+
+Actividades:
+
+- Integrar controles al proceso de ejecución.
+- Evaluar automatización de validaciones.
+- Incorporar mecanismos de aprobación.
+- Evaluar integración con Jenkins.
+- Establecer métricas de calidad.
+- Formalizar procedimientos de reversión.
+
+Resultado esperado:
+
+Evolucionar hacia un proceso controlado y auditable, con menor dependencia de actividades manuales.
+
+12. Indicadores de seguimiento
+
+Para evaluar la efectividad de la implementación, se proponen los siguientes indicadores:
+
+Indicador| Objetivo
+Ejecuciones con trazabilidad completa| Medir la cobertura de registros
+Ejecuciones con validaciones satisfactorias| Medir la calidad de los resultados
+Cambios de prompts no autorizados| Detectar incumplimientos de gobierno
+Incidencias por interpretación| Identificar ambigüedades
+Diferencias contra resultados de referencia| Medir consistencia
+Ejecuciones rechazadas| Identificar problemas de calidad
+Tiempo de investigación de incidencias| Medir capacidad de diagnóstico
+
+Los indicadores deberán contar con definiciones, fórmulas y fuentes de información antes de incorporarse a un tablero de seguimiento.
+
+13. Consideraciones y limitaciones
+
+La presente propuesta fortalece el gobierno y la trazabilidad, pero no sustituye los controles técnicos que deben existir en un proceso de generación de reportes.
+
+En particular:
+
+- Un prompt documentado no garantiza que el modelo cumpla todas las instrucciones.
+- AGENTS.md no constituye un mecanismo de seguridad ni de ejecución de políticas.
+- Un resultado estructuralmente válido no garantiza que los datos sean correctos.
+- La temperatura cero no garantiza respuestas idénticas.
+- Un registro de ejecución no demuestra por sí mismo que el proceso haya sido correcto.
+- Una huella SHA-256 permite verificar la identidad de un archivo, pero no garantiza que su contenido sea correcto.
+- Una validación realizada por el mismo modelo que generó el resultado no sustituye una comprobación independiente.
+
+Por lo tanto, la arquitectura deberá complementarse progresivamente con controles automatizados, revisiones independientes y mecanismos de autorización.
+
+14. Conclusión
+
+La utilización de modelos de lenguaje para la generación de reportes requiere mecanismos adicionales de gobierno que permitan administrar la variabilidad inherente a estas tecnologías.
+
+La dependencia exclusiva de prompts dificulta conservar criterios consistentes, identificar cambios de comportamiento y reconstruir las condiciones de una ejecución.
+
+La arquitectura propuesta establece una separación entre instrucciones, reglas de negocio, decisiones técnicas, validaciones y registros operativos.
+
+Esta separación permite que las decisiones importantes dejen de depender exclusivamente del contexto de una conversación o de la interpretación circunstancial de un modelo.
+
+Asimismo, permite incorporar mecanismos de control sin requerir necesariamente una sustitución de la infraestructura actual.
+
+La propuesta representa un primer paso hacia un esquema de generación de reportes más estructurado, verificable, mantenible y auditable.
+
+El objetivo final no es eliminar la capacidad de decisión del modelo, sino delimitarla mediante criterios previamente aprobados, establecer controles independientes y asegurar que cualquier desviación pueda identificarse, justificarse y documentarse.
+
+---
+
+15. Referencias técnicas y metodológicas
+
+Se recomienda considerar las siguientes referencias para profundizar en los mecanismos propuestos:
+
+1. Architecture Decision Records (ADR): documentación de decisiones arquitectónicas y sus consecuencias.
+   https://adr.github.io/
+
+2. Git: control de versiones y conservación del historial de cambios.
+   https://git-scm.com/doc
+
+3. JSON Schema: definición y validación de estructuras de datos.
+   https://json-schema.org/
+
+4. Jenkins Pipeline: automatización y versionado de flujos de ejecución.
+   https://www.jenkins.io/doc/book/pipeline/
+
+5. NIST AI Risk Management Framework: marco de referencia para la identificación, evaluación y gestión de riesgos relacionados con inteligencia artificial.
+   https://www.nist.gov/itl/ai-risk-management-framework
+
+6. NIST Generative AI Profile: orientación para la gestión de riesgos específicos de inteligencia artificial generativa.
+   https://www.nist.gov/itl/ai-risk-management-framework/generative-artificial-intelligence
+
+7. SHA-256 / FIPS 180-4: referencia para mecanismos de identificación e integridad de archivos.
+   https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+
+8. OpenAI — Model Optimization: referencia sobre evaluación y mejora del comportamiento de modelos.
+   https://platform.openai.com/docs/guides/model-optimization
+
+---
+
+Fin del documento.
